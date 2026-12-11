@@ -35,6 +35,9 @@ class MainActivity : ComponentActivity() {
     private var setup by mutableStateOf(SetupState(access = true, battery = true, overlay = true))
     private var now by mutableLongStateOf(System.currentTimeMillis())
 
+    /** Debug builds: fictional contacts for screenshots; the real data is never touched. */
+    private var demoStartedAt = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -90,6 +93,10 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         now = System.currentTimeMillis()
+        if (demoStartedAt > 0) {
+            showDemo()
+            return
+        }
         contacts = Store.contacts(this)
         pending = Store.allPending(this).associateBy { Store.normalize(it.contact) }
         setup = SetupState(
@@ -100,7 +107,24 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun showDemo() {
+        contacts = listOf(
+            Contact("Maman", 5),
+            Contact("Koffi Mensah", 5),
+            Contact("Dr Afi Agbeko", 10),
+            Contact("Ama Lawson", 15),
+            Contact("Papa", 3, enabled = false),
+        )
+        pending = mapOf(
+            Store.normalize("Koffi Mensah") to Pending(
+                "Koffi Mensah", "", "", demoStartedAt, demoStartedAt + 167_000L,
+            ),
+        )
+        setup = SetupState(access = true, battery = true, overlay = true)
+    }
+
     private fun saveContact(index: Int, contact: Contact) {
+        if (demoStartedAt > 0) return
         val list = Store.contacts(this).toMutableList()
         if (index in list.indices) {
             forgetTimer(list[index])
@@ -113,6 +137,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deleteContact(index: Int) {
+        if (demoStartedAt > 0) return
         val list = Store.contacts(this).toMutableList()
         if (index !in list.indices) return
         forgetTimer(list.removeAt(index))
@@ -121,6 +146,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toggleContact(index: Int, enabled: Boolean) {
+        if (demoStartedAt > 0) return
         val list = Store.contacts(this).toMutableList()
         if (index !in list.indices) return
         if (!enabled) forgetTimer(list[index])
@@ -161,13 +187,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Debug builds only: `adb shell am start -n com.priorityalert.app/.MainActivity --ei debug_timer_seconds 60`
-    // starts a fake VIP timer, to test background alerts without a real WhatsApp message.
+    // Debug builds only:
+    //   --ei debug_timer_seconds 60   starts a fake VIP timer, to test background alerts without a real message
+    //   --es debug_timer_contact NAME / --es debug_timer_message TEXT   customise that fake timer
+    //   --ez debug_demo true          shows fictional contacts (for screenshots); stored data is not touched
     private fun startDebugTimerIfAsked() {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (intent.getBooleanExtra("debug_demo", false)) {
+            demoStartedAt = System.currentTimeMillis()
+            refresh()
+        }
         val seconds = intent.getIntExtra("debug_timer_seconds", 0)
-        if (seconds <= 0 || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (seconds <= 0) return
         val start = System.currentTimeMillis()
-        val p = Pending("Test minuteur", "", "Test du minuteur en arrière-plan", start, start + seconds * 1000L)
+        val p = Pending(
+            intent.getStringExtra("debug_timer_contact") ?: "Test minuteur",
+            "",
+            intent.getStringExtra("debug_timer_message") ?: "Test du minuteur en arrière-plan",
+            start,
+            start + seconds * 1000L,
+        )
         Store.setPending(this, p)
         AlertScheduler.schedule(this, p)
         Log.i("PriorityAlert", "Debug timer started: ${seconds}s")

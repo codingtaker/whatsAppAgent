@@ -471,7 +471,7 @@ private fun ContactCard(
                         val left = ((pending.deadline - now) / 1000).coerceAtLeast(0)
                         Text(
                             if (left > 0) {
-                                "Sans réponse · alerte dans %d:%02d".format(left / 60, left % 60)
+                                "Alerte dans %d:%02d".format(left / 60, left % 60)
                             } else {
                                 "Alerte en cours"
                             },

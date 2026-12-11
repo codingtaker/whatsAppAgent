@@ -8,6 +8,21 @@
   votre téléphone sonne comme un appel, même en silencieux et écran verrouillé.
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/accueil.png" alt="Écran principal" width="250"></td>
+    <td align="center"><img src="docs/screenshots/edition.png" alt="Modifier un contact" width="250"></td>
+    <td align="center"><img src="docs/screenshots/alerte.png" alt="Écran d'alerte" width="250"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Vos contacts importants</b><br>avec le compte à rebours en direct</sub></td>
+    <td align="center"><sub><b>Un délai par contact</b><br>de 1 à 30 minutes</sub></td>
+    <td align="center"><sub><b>L'alerte</b><br>façon appel entrant, même verrouillé</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Captures réalisées avec des contacts fictifs (mode démo).</sub></p>
+
 ---
 
 ## Sommaire
@@ -127,7 +142,7 @@ Au premier lancement, la carte **Configuration** de l'écran principal liste les
 Ensuite :
 
 1. Touchez **Ajouter un contact**.
-2. Saisissez le nom **exactement comme il apparaît dans WhatsApp**, emojis compris (par exemple `Gisela 🇬🇦`). L'application reconnaît les contacts par ce nom, pas par leur numéro.
+2. Saisissez le nom **exactement comme il apparaît dans WhatsApp**, emojis compris (par exemple `Ama 🌻`). L'application reconnaît les contacts par ce nom, pas par leur numéro.
 3. Choisissez le délai.
 4. Touchez **Tester l'alerte** pour vérifier que la sonnerie et l'écran d'alerte fonctionnent.
 
@@ -196,18 +211,32 @@ adb logcat -s PriorityAlert
 Exemple de séquence normale :
 
 ```text
-I PriorityAlert: WhatsApp notification from 'Vianel BSI' (com.whatsapp.w4b) -> VIP
-I PriorityAlert: Timer started for Vianel BSI: 1 min
-I PriorityAlert: Alert for Vianel BSI fired by watchdog (8s after deadline)
+I PriorityAlert: WhatsApp notification from 'Koffi' (com.whatsapp.w4b) -> VIP
+I PriorityAlert: Timer started for Koffi: 1 min
+I PriorityAlert: Alert for Koffi fired by watchdog (8s after deadline)
 ```
 
 **Tester sans vrai message.** La version debug accepte un minuteur factice, pratique pour vérifier le comportement écran éteint ou application en arrière-plan :
 
 ```bash
-adb shell am start -n com.priorityalert.app/.MainActivity --ei debug_timer_seconds 60
+adb shell am start --activity-single-top -n com.priorityalert.app/.MainActivity --ei debug_timer_seconds 60
 ```
 
-Ce minuteur est ignoré dans une version release.
+Vous pouvez choisir le nom et le message affichés dans l'alerte avec `--es debug_timer_contact "Koffi Mensah"` et `--es debug_timer_message "..."`.
+
+**Mode démo.** Pour faire des captures sans montrer vos vrais contacts, la version debug peut afficher des contacts fictifs. Vos contacts enregistrés ne sont pas modifiés :
+
+```bash
+adb shell am start --activity-single-top -n com.priorityalert.app/.MainActivity --ez debug_demo true
+```
+
+Pour sortir du mode démo, arrêtez complètement l'application puis rouvrez-la (le bouton retour ne suffit pas : depuis Android 12, il met seulement l'app en arrière-plan) :
+
+```bash
+adb shell am force-stop com.priorityalert.app
+```
+
+Le minuteur et le mode démo sont ignorés dans une version release.
 
 Si les journaux du téléphone se vident trop vite (certains téléphones ne gardent que quelques minutes d'historique), agrandissez le tampon :
 
